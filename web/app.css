@@ -22,6 +22,11 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
+/* 全局默认不显示滚动条：内容仍可用滚轮 / 触控 / 键盘正常滚动，只是不绘制滚动条本体。
+   覆盖 Chrome / Edge / Safari 的 webkit 伪元素与 Firefox 的 scrollbar-width。 */
+* { scrollbar-width: none; -ms-overflow-style: none; }
+*::-webkit-scrollbar { display: none; inline-size: 0; block-size: 0; }
+
 html, body { margin: 0; min-height: 100%; }
 
 body {
@@ -59,11 +64,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   padding: calc(env(safe-area-inset-top) + var(--space-6)) var(--space-3)
            calc(env(safe-area-inset-bottom) + var(--space-4));
 }
-/* 配置页预览：内容可能超出模拟框高度，隐藏滚动条但仍可滚动。 */
-body.phone-body.is-preview {
-  scrollbar-width: none; -ms-overflow-style: none;
-}
-body.phone-body.is-preview::-webkit-scrollbar { display: none; inline-size: 0; block-size: 0; }
+/* 配置页预览：内容可能超出模拟框高度，滚动条由全局规则隐藏，仍可滚动。 */
+body.phone-body.is-preview { overscroll-behavior: contain; }
 
 .status-orb {
   position: fixed;
@@ -399,21 +401,8 @@ dialog h1, dialog h2 { margin: 0; font-size: 1.2rem; }
 /* 靠右的卡片向左展开，避免气泡展开时再次撑出横向滚动条 */
 .help-icon.help-tip-left .help-tip { inset-inline-start: auto; inset-inline-end: 0; }
 
-/* 中英切换：固定在右上角，手机端避开状态圆点 */
-.lang-toggle {
-  position: fixed;
-  inset-block-start: calc(env(safe-area-inset-top) + var(--space-2));
-  inset-inline-end: var(--space-3);
-  z-index: 45;
-  min-inline-size: 2rem; block-size: 1.75rem;
-  padding: 0 .5rem;
-  border: 1px solid var(--line); border-radius: 999px;
-  background: rgb(21 27 43 / 88%); color: var(--text);
-  font-size: .75rem; font-weight: 600; line-height: 1;
-  cursor: pointer; backdrop-filter: blur(10px);
-}
-.lang-toggle:hover { border-color: var(--accent); color: var(--accent); }
-body.phone-body .lang-toggle { inset-inline-end: calc(var(--space-3) + 2.25rem); }
+/* 中英切换：只在配置页顶部按钮组里，样式与「实时消息」一致 */
+.lang-toggle { min-inline-size: 2.75rem; font-variant-numeric: tabular-nums; }
 .help-icon:hover .help-tip, .help-icon:focus-visible .help-tip { display: block; }
 .card-head {
   display: flex; flex-wrap: wrap; align-items: center;
@@ -512,7 +501,7 @@ body.phone-body .lang-toggle { inset-inline-end: calc(var(--space-3) + 2.25rem);
 .row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-end; }
 .row .field { flex: 1 1 11.25rem; margin-block-end: 0; }
 
-/* 实时消息撑满右侧列，滚动条默认隐藏但仍可滚轮/触控滚动。 */
+/* 实时消息撑满右侧列，滚动条由全局规则隐藏但仍可滚轮/触控滚动。 */
 .activity-card { overflow: hidden; }
 .activity-card > .hint { flex: 0 0 auto; }
 .activity-list {
@@ -520,9 +509,7 @@ body.phone-body .lang-toggle { inset-inline-end: calc(var(--space-3) + 2.25rem);
   display: grid; align-content: start; gap: var(--space-2);
   overflow-y: auto; overscroll-behavior: contain;
   margin: var(--space-3) 0 0; padding: 0; list-style: none;
-  scrollbar-width: none; -ms-overflow-style: none;
 }
-.activity-list::-webkit-scrollbar { display: none; inline-size: 0; block-size: 0; }
 .activity-card.is-collapsed { align-self: start; }
 .activity-card.is-collapsed .activity-list, .activity-card.is-collapsed > .hint { display: none; }
 .activity-item {

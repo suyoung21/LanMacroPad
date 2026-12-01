@@ -29,6 +29,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "volume_step": 5,
     "brightness_step": 10,
     "allowed_paths": [],
+    "ui_lang": "zh",
 }
 
 DEFAULT_SLOTS: list[dict[str, Any]] = [

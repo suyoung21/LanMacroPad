@@ -1,6 +1,8 @@
 /* 轻量中英切换：经典脚本，不依赖 ES module / 可选链，兼容旧手机 WebView。
- * 用法：页面在本脚本之后加载其它脚本，动态写入的中文文本由 MutationObserver 自动翻译。
- * 少数不进入 DOM 的文本（如 setCustomValidity、document.title）用 LampI18n.t() 显式翻译。 */
+ * 语言是服务端配置（config.json 的 ui_lang）：只有配置页显示切换按钮，写在「实时消息」左边，
+ * 手机端与配对页只跟随、不提供入口。页面在本脚本之后加载其它脚本，动态写入的中文文本由
+ * MutationObserver 自动翻译。少数不进入 DOM 的文本（如 setCustomValidity、document.title）
+ * 用 LampI18n.t() 显式翻译。 */
 (function () {
   "use strict";
 
@@ -302,18 +304,27 @@
 
   var KEYS = Object.keys(DICT).sort(function (a, b) { return b.length - a.length; });
 
-  function currentLang() {
+  /* 只有配置页有切换入口；手机端和配对页跟随配置页的设置，不显示按钮。 */
+  var IS_ADMIN = /^\/admin\/?$/.test(window.location.pathname);
+  var current = readCache();
+  var userPicked = false;
+
+  function readCache() {
     var saved = null;
     try { saved = window.localStorage.getItem(STORAGE_KEY); } catch (e) { /* 隐私模式 */ }
     return saved === "en" ? "en" : "zh";
   }
 
-  function setLang(lang) {
-    try { window.localStorage.setItem(STORAGE_KEY, lang); } catch (e) { /* 忽略 */ }
+  /* 本地缓存只用于首屏避免闪烁，真正生效的值来自服务端。 */
+  function cacheLang(lang) {
+    current = lang === "en" ? "en" : "zh";
+    try { window.localStorage.setItem(STORAGE_KEY, current); } catch (e) { /* 忽略 */ }
   }
 
+  function currentLang() { return current; }
+
   function t(text) {
-    if (currentLang() !== "en" || typeof text !== "string") return text;
+    if (current !== "en" || typeof text !== "string") return text;
     var result = text;
     for (var i = 0; i < KEYS.length; i++) {
       if (result.indexOf(KEYS[i]) >= 0) result = result.split(KEYS[i]).join(DICT[KEYS[i]]);
@@ -364,7 +375,8 @@
   };
 
   function apply(lang) {
-    var en = lang === "en";
+    current = lang === "en" ? "en" : "zh";
+    var en = current === "en";
     walk(document.body, en);
     document.documentElement.setAttribute("lang", en ? "en" : "zh-CN");
     var title = TITLES[window.location.pathname] || TITLES["/"];
@@ -376,39 +388,82 @@
       btn.title = en ? "Switch to Chinese" : "Switch to English";
     }
     var event;
-    try { event = new CustomEvent("lamp:langchange", { detail: { lang: lang } }); }
-    catch (e) { event = document.createEvent("CustomEvent"); event.initCustomEvent("lamp:langchange", false, false, { lang: lang }); }
+    try { event = new CustomEvent("lamp:langchange", { detail: { lang: current } }); }
+    catch (e) { event = document.createEvent("CustomEvent"); event.initCustomEvent("lamp:langchange", false, false, { lang: current }); }
     window.dispatchEvent(event);
   }
 
+  /* 切换语言：记住本地缓存并立即重绘。配置页另外把设置写回服务端。 */
+  function setLang(lang) {
+    cacheLang(lang);
+    apply(current);
+  }
+
+  function pushLang(lang) {
+    if (!IS_ADMIN) return;
+    try {
+      var request = fetch("/api/lang", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ lang: lang })
+      });
+      if (request && request["catch"]) request["catch"](function () { /* 服务未启动时忽略 */ });
+    } catch (e) { /* 忽略 */ }
+  }
+
+  /* 手机端 / 配对页 / 配置页首屏都以服务端设置为准。 */
+  function syncFromServer() {
+    var request;
+    try { request = fetch("/api/lang", { credentials: "same-origin", cache: "no-store" }); }
+    catch (e) { return; }
+    if (!request || !request.then) return;
+    request.then(function (response) {
+      return response.ok ? response.json() : null;
+    }).then(function (data) {
+      if (userPicked) return; /* 用户刚点过按钮，别把新选择盖回旧值 */
+      if (!data || (data.lang !== "en" && data.lang !== "zh")) return;
+      if (data.lang === current) return;
+      cacheLang(data.lang);
+      apply(current);
+    })["catch"](function () { /* 忽略 */ });
+  }
+
   function addButton() {
-    if (document.getElementById("lamp-lang-toggle")) return;
+    if (!IS_ADMIN) return;
+    var host = document.querySelector(".head-actions");
+    if (!host || document.getElementById("lamp-lang-toggle")) return;
     var btn = document.createElement("button");
     btn.id = "lamp-lang-toggle";
     btn.type = "button";
-    btn.className = "lang-toggle";
+    btn.className = "btn btn-small lang-toggle";
     btn.setAttribute("data-i18n-skip", "");
-    btn.textContent = currentLang() === "en" ? "中" : "EN";
-    btn.title = currentLang() === "en" ? "Switch to Chinese" : "Switch to English";
+    btn.textContent = current === "en" ? "中" : "EN";
+    btn.title = current === "en" ? "Switch to Chinese" : "Switch to English";
     btn.setAttribute("aria-label", btn.title);
     btn.onclick = function () {
-      var next = currentLang() === "en" ? "zh" : "en";
+      var next = current === "en" ? "zh" : "en";
+      userPicked = true;
       setLang(next);
-      apply(next);
+      pushLang(next);
     };
-    document.body.appendChild(btn);
+    /* 与「实时消息」同一排，放在它左边 */
+    var anchor = document.getElementById("activity-toggle");
+    if (anchor && anchor.parentNode === host) host.insertBefore(btn, anchor);
+    else host.appendChild(btn);
   }
 
   function boot() {
     addButton();
-    apply(currentLang());
+    apply(current);
     /* 同源的 iframe / 其它标签页切换语言时同步跟随 */
     window.addEventListener("storage", function (event) {
-      if (event.key === STORAGE_KEY) apply(currentLang());
+      if (event.key === STORAGE_KEY) apply(readCache());
     });
+    syncFromServer();
     if (window.MutationObserver) {
       var observer = new MutationObserver(function (mutations) {
-        if (currentLang() !== "en") return;
+        if (current !== "en") return;
         for (var i = 0; i < mutations.length; i++) {
           var m = mutations[i];
           for (var j = 0; j < m.addedNodes.length; j++) walk(m.addedNodes[j], true);
@@ -419,7 +474,7 @@
     }
   }
 
-  window.LampI18n = { t: t, apply: apply, current: currentLang };
+  window.LampI18n = { t: t, apply: apply, setLang: setLang, current: currentLang };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
 })();

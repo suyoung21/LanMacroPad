@@ -649,6 +649,10 @@ function handleMessage(message) {
         location.href = message.reason === "kicked" ? "/login?reason=kicked" : "/login?reason=reauth";
       }, 900);
       break;
+    case "lang":
+      // 语言由配置页决定，这里只跟随，不提供切换入口。
+      if (window.LampI18n && window.LampI18n.setLang) window.LampI18n.setLang(message.lang);
+      break;
     case "pong":
       break;
     case "error":

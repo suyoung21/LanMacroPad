@@ -9,7 +9,7 @@ Turn your phone into a macro keypad for your PC. Run a small service on the comp
 - Runs entirely on your LAN. No cloud service, no public IP required.
 - Lays out buttons visually on the `/admin` page: drag to place, drag edges to resize, click an empty cell to create.
 - Layout changes are saved automatically and synced to the phone in real time. Tapping a slot runs the action on the PC.
-- Switch between Chinese and English from the top-right button on any page; the choice is remembered and applies to the phone, admin, pairing page, and preview frame.
+- Language is switched from the button group at the top of the admin page and stored on the server; the phone and pairing pages follow it automatically and show no switch of their own.
 - Plain HTML / CSS / JavaScript on the front end with no build step; FastAPI on the back end.
 
 ---
@@ -242,6 +242,7 @@ Main fields in `data/config.json`:
 | `host` / `port` | Listen address and port, default `0.0.0.0:8765` |
 | `volume_step` | Default step when "Volume step" has no `delta` |
 | `brightness_step` | Default step when "Brightness step" has no `delta` |
+| `ui_lang` | UI language, `zh` or `en`; written by the admin button, followed by the phone and pairing pages |
 | `allowed_paths` | Legacy whitelist, no longer used for validation; kept for old config files |
 
 Deleting the `data/` directory restores the factory layout (a new pairing code and secret are generated).

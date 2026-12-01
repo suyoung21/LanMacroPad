@@ -221,6 +221,10 @@ class PathsBody(BaseModel):
     paths: list[str]
 
 
+class LangBody(BaseModel):
+    lang: str
+
+
 class ClientLogBody(BaseModel):
     message: str
     source: str = ""
@@ -391,9 +395,26 @@ async def get_config(request: Request):
         "port": config.get("port"),
         "volume_step": config.get("volume_step"),
         "brightness_step": config.get("brightness_step"),
+        "ui_lang": config.get("ui_lang") or "zh",
         "allowed_paths": config.get("allowed_paths") or [],
         "ip": lan_ip(),
     }
+
+
+@app.get("/api/lang")
+async def get_lang():
+    """界面语言是全局设置：登录页还没配对，也要能读到，所以不校验会话。"""
+    return {"lang": "en" if (state.get_config().get("ui_lang") == "en") else "zh"}
+
+
+@app.put("/api/lang")
+async def set_lang(request: Request, body: LangBody):
+    """配置页切换语言后落库，并广播给手机端与预览帧。"""
+    _require_api(request)
+    lang = "en" if body.lang == "en" else "zh"
+    await state.update_config({"ui_lang": lang})
+    await manager.broadcast({"type": "lang", "lang": lang})
+    return {"ok": True, "lang": lang}
 
 
 @app.put("/api/config/layout")
