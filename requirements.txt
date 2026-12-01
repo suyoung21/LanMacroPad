@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+itsdangerous
+psutil
+pycaw
+pywin32
+nvidia-ml-py
+qrcode
+Pillow

@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0f19">
+  <link rel="icon" href="/static/icon-192.png">
+  <title>配置 · 宏键盘</title>
+  <link rel="stylesheet" href="/static/vendor/tailwind.css">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="admin-body">
+  <header class="admin-head">
+    <h1>局域网宏键盘 · 配置</h1>
+    <div id="admin-status" class="status" role="status"><span class="status-dot" aria-hidden="true"></span><span>就绪</span></div>
+    <div class="head-actions">
+      <button id="activity-toggle" class="btn btn-small" type="button">实时消息</button>
+      <button id="log-open" class="btn btn-small" type="button">日志</button>
+      <button id="logout" class="btn btn-small" type="button">退出配对</button>
+    </div>
+  </header>
+
+  <main class="admin-grid">
+    <div class="workspace-col">
+      <section class="card preview-card">
+        <div class="card-head">
+          <h2><span id="preview-title-text">手机端预览（横屏）</span>
+            <button id="preview-help" class="help-icon" type="button" aria-label="预览说明">
+              <span aria-hidden="true">?</span>
+              <span id="preview-help-tip" class="help-tip" role="tooltip">编辑模式：拖动槽位可放到任意空格子（其他槽位不动、空位不补位）；点空白格直接新建；左右边缘拖动改宽度（相邻最少 1 列）；点槽位配置，× 删除。一格 = 1×1。</span>
+            </button>
+          </h2>
+          <div class="row preview-tools">
+            <div class="segmented" role="group" aria-label="预览模式">
+              <button id="mode-test" class="seg-btn" type="button" aria-pressed="false">测试点击</button>
+              <button id="mode-edit" class="seg-btn is-active" type="button" aria-pressed="true">编辑槽位</button>
+            </div>
+            <span class="tool-divider" aria-hidden="true"></span>
+            <button id="orientation-toggle" class="btn btn-small btn-ghost" type="button">切换竖屏</button>
+          </div>
+        </div>
+        <iframe id="preview" class="preview-frame landscape" src="/?preview=1&amp;orientation=landscape" title="手机端预览"></iframe>
+        <p id="preview-metrics" class="preview-metrics">画布度量读取中…</p>
+      </section>
+
+      <section class="card">
+        <h2>入网信息</h2>
+        <div class="qr-row">
+          <img id="qr" src="/qr.svg" alt="手机扫码打开宏键盘的二维码" width="104" height="104">
+          <div>
+            <div class="hint">手机与电脑需在同一个网段，扫码直接打开。</div>
+            <div class="address" id="addr">读取中…</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>配对与安全
+          <button class="help-icon" type="button" aria-label="配对说明">
+            <span aria-hidden="true">?</span>
+            <span class="help-tip" role="tooltip">“配对”是授权关系，关掉手机页面仍会保留；“在线”是手机当前是否连着服务，约 15 秒无心跳会自动断开，两者可以不一致。同一时刻只允许一台手机配对；新设备配对会自动替换旧设备，修改配对码也会让当前设备失效。</span>
+          </button>
+        </h2>
+        <div class="field">
+          <label for="pair-code">配对码</label>
+          <input id="pair-code" name="pair_code" type="text" autocomplete="off"
+                 autocapitalize="none" autocorrect="off" spellcheck="false">
+        </div>
+        <div class="row">
+          <button id="save-pair" class="btn btn-small" type="button">保存配对码</button>
+          <button id="kick-device" class="btn btn-small btn-danger" type="button">剔除已配对设备</button>
+        </div>
+        <p id="session-info" class="hint">正在读取配对状态…</p>
+      </section>
+    </div>
+
+    <section class="card config-form-card">
+      <div class="card-head">
+        <h2>槽位配置
+          <button class="help-icon" type="button" aria-label="槽位配置说明">
+            <span aria-hidden="true">?</span>
+            <span class="help-tip" role="tooltip">切到「编辑槽位」模式：拖动槽位可放到任意空格子，其他槽位保持原位、空位不会自动补位；点空白格可直接新建槽位；拖动槽位左右边缘改宽度（相邻槽位最小 1 列），× 删除。高度固定 1 行。</span>
+          </button>
+        </h2>
+        <div class="row">
+          <button id="add-slot" class="btn btn-small" type="button">+ 添加槽位</button>
+          <button id="delete-slot" class="btn btn-small btn-danger" type="button" disabled>删除槽位</button>
+          <button id="save-slot" class="btn btn-small" type="button" disabled>更新槽位</button>
+        </div>
+      </div>
+      <div id="empty-config" class="empty-state">尚未选择槽位。点击左侧预览中的任意槽位开始配置。</div>
+      <form id="slot-form" hidden>
+        <div class="field">
+          <label for="slot-label">标题</label>
+          <input id="slot-label" type="text" maxlength="80" required>
+        </div>
+        <div class="row">
+          <div class="field"><label for="slot-icon">图标文字</label><input id="slot-icon" type="text" maxlength="16"></div>
+          <div class="field">
+            <label for="slot-kind">类型</label>
+            <select id="slot-kind"><option value="action">动作</option><option value="monitor">监控</option><option value="clock">时钟</option></select>
+          </div>
+        </div>
+        <p id="kind-hint" class="hint" hidden></p>
+        <div id="slot-metric-wrap" class="field" hidden>
+          <label for="slot-metric">监控指标</label>
+          <select id="slot-metric"><option value="cpu">CPU</option><option value="mem">内存</option><option value="gpu">显卡占用</option><option value="gpu_temp">显卡温度</option></select>
+        </div>
+        <div id="slot-action-wrap" hidden>
+          <p class="field-label">动作属性</p>
+          <div class="field">
+            <label for="action-type">动作类型</label>
+            <select id="action-type">
+              <option value="volume_step">音量增减</option>
+              <option value="brightness_step">亮度增减</option>
+              <option value="volume_set">音量设为</option>
+              <option value="volume_mute">静音切换</option>
+              <option value="lock_screen">锁屏</option>
+              <option value="close_window">关闭窗口</option>
+              <option value="hotkey">键盘快捷键</option>
+              <option value="launch_exe">启动程序</option>
+              <option value="run_script">运行脚本</option>
+            </select>
+          </div>
+          <p id="action-hint" class="hint" hidden></p>
+          <div id="action-path-wrap" class="field" hidden>
+            <label for="action-path">程序或脚本的完整路径</label>
+            <div class="path-pick-row">
+              <input id="action-path" type="text" autocapitalize="none" autocorrect="off" spellcheck="false">
+              <img id="action-icon-preview" class="app-icon" alt="" hidden>
+              <label for="path-pick" class="btn btn-small path-pick-btn">选择文件</label>
+            </div>
+            <input id="path-pick" type="file" class="path-pick-file">
+            <span class="hint">可从本机选择文件自动查找完整路径，也可直接粘贴路径。</span>
+          </div>
+          <div id="action-interpreter-wrap" class="field" hidden>
+            <label for="action-interpreter">解释器</label>
+            <select id="action-interpreter"><option value="pythonw">pythonw</option><option value="python">python</option><option value="powershell">powershell</option><option value="cmd">cmd</option></select>
+          </div>
+          <div id="action-args-wrap" class="field" hidden>
+            <label for="action-args">启动参数（英文逗号分隔）</label>
+            <input id="action-args" type="text">
+          </div>
+          <div id="action-number-wrap" class="field" hidden>
+            <label id="action-number-label" for="action-number">数值</label>
+            <input id="action-number" type="number" step="1">
+          </div>
+          <div id="action-title-wrap" class="field" hidden>
+            <label for="action-title">窗口标题包含</label>
+            <input id="action-title" type="text">
+          </div>
+          <div id="action-hotkey-wrap" class="field" hidden>
+            <label for="action-hotkey">快捷键</label>
+            <div class="hotkey-row">
+              <input id="action-hotkey" type="text" placeholder="点这里按组合键，或直接输入，如 Ctrl + F、Win + R"
+                     autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+              <button id="action-hotkey-clear" class="btn btn-small" type="button">清除</button>
+            </div>
+            <div id="hotkey-presets" class="hotkey-presets" role="group" aria-label="快捷键快捷输入">
+              <button class="chip" type="button" data-prefix="Win"
+                      title="点一下，再按要搭配的键">Win + …</button>
+              <button class="chip" type="button" data-combo="Ctrl + Shift + Esc">Ctrl + Shift + Esc 任务管理器</button>
+              <button class="chip" type="button" data-combo="Alt + Tab">Alt + Tab 切换窗口</button>
+              <button class="chip" type="button" data-combo="PrintScreen">PrintScreen 截屏</button>
+            </div>
+            <span class="hint">点「Win + …」再按一个键，就能配出浏览器捕获不到的 Win 组合键（如 Win + R）；也可以直接手输，或在前台按住组合键捕获。</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="slot-cols">占列数（1-8）</label>
+          <input id="slot-cols" type="number" min="1" max="8" step="1" value="1">
+          <span class="hint">也可在预览里拖动槽位左右边缘调整；高度固定 1 行，相邻槽位最少保留 1 列。</span>
+        </div>
+        <label id="slot-confirm-wrap" class="checkfield"><input id="slot-confirm" type="checkbox"><span>执行前二次确认</span></label>
+      </form>
+      <p id="revision" class="hint"></p>
+      <p id="inline-note" class="inline-note" role="status" aria-live="polite" hidden></p>
+    </section>
+
+    <section id="activity-card" class="card activity-card">
+      <div class="card-head">
+        <h2>实时消息</h2>
+        <button id="activity-clear" class="btn btn-small" type="button">清空</button>
+      </div>
+      <p class="hint">手机与电脑预览的点击、执行结果会显示在这里，并标注来源。</p>
+      <ul id="activity-list" class="activity-list"><li class="activity-empty">暂无消息</li></ul>
+    </section>
+  </main>
+
+  <div id="live" class="visually-hidden" aria-live="polite"></div>
+
+  <dialog id="log-dialog" aria-labelledby="log-title" class="log-dialog">
+    <h1 id="log-title">日志</h1>
+    <p class="hint">记录服务开启/关闭、设备连接与重连、手机或电脑预览的槽位点击以及动作执行结果；服务关闭后日志会自动清空。</p>
+    <div class="card-head"><span id="log-meta" class="hint"></span><button id="log-refresh" class="btn btn-small" type="button">刷新</button></div>
+    <pre id="log-output" class="log-output">读取中…</pre>
+    <div class="dialog-actions"><button id="log-close" class="btn" type="button">关闭</button></div>
+  </dialog>
+
+  <script src="/static/shared.js"></script>
+  <script src="/static/admin.js"></script>
+</body>
+</html>

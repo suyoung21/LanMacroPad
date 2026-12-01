@@ -1,0 +1,25 @@
+# 运行时数据（配对码、布局、日志）
+data/
+
+# 打包产物
+dist/
+
+# Python 运行时
+.venv/
+__pycache__/
+*.pyc
+
+# 测试与临时产物
+.playwright-cli/
+*.yaml
+*.log
+*.out
+*.tmp
+
+# 离线依赖缓存（若自行准备 wheels，不要提交）
+wheels/
+
+# 操作系统生成的文件
+Thumbs.db
+desktop.ini
+.DS_Store

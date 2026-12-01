@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0f19">
+  <link rel="icon" href="/static/icon-192.png">
+  <title>配对 · 宏键盘</title>
+  <link rel="stylesheet" href="/static/vendor/tailwind.css">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <main class="login-wrap">
+    <section class="login-card">
+      <h1>配对</h1>
+      <p>输入电脑上设置的配对码，本机自用，不上传。</p>
+      <form id="pair-form" novalidate>
+        <div class="field">
+          <label for="code">配对码（必填）</label>
+          <span id="code-hint" class="hint">与电脑配置页中的配对码保持一致。</span>
+          <input id="code" name="code" type="text" required minlength="1"
+                 autocomplete="current-password" autocapitalize="none"
+                 autocorrect="off" spellcheck="false" enterkeyhint="done"
+                 aria-describedby="code-hint" aria-invalid="false" data-error="code-error">
+          <div id="code-error" class="error-msg">配对码不正确，请重新输入。</div>
+        </div>
+        <button class="btn btn-primary" type="submit" style="width:100%">确认配对</button>
+      </form>
+      <div id="live" class="visually-hidden" aria-live="polite"></div>
+    </section>
+  </main>
+  <script>
+    const form = document.getElementById("pair-form");
+    const input = document.getElementById("code");
+    const error = document.getElementById("code-error");
+    const live = document.getElementById("live");
+
+    function setInvalid(value) {
+      input.setAttribute("aria-invalid", value ? "true" : "false");
+      input.classList.toggle("user-invalid-fallback", value);
+      const ids = (input.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+      if (value && !ids.includes("code-error")) ids.push("code-error");
+      if (!value) {
+        const index = ids.indexOf("code-error");
+        if (index >= 0) ids.splice(index, 1);
+      }
+      input.setAttribute("aria-describedby", ids.join(" "));
+    }
+
+    input.addEventListener("input", () => { input.setCustomValidity(""); setInvalid(false); });
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      input.setCustomValidity("");
+      if (!input.checkValidity()) { input.reportValidity(); setInvalid(true); return; }
+      const button = form.querySelector("button[type=submit]");
+      button.disabled = true;
+      try {
+        const response = await fetch("/api/auth/pair", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: input.value }),
+        });
+        if (!response.ok) {
+          input.setCustomValidity("配对码不正确");
+          setInvalid(true);
+          live.textContent = "配对码不正确，请重新输入。";
+          input.reportValidity();
+          input.focus();
+          return;
+        }
+        location.href = "/";
+      } catch (err) {
+        live.textContent = `配对失败：${err.message}`;
+        error.textContent = `配对失败：${err.message}`;
+        setInvalid(true);
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
