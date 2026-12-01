@@ -8,6 +8,7 @@
   <title>配对 · 宏键盘</title>
   <link rel="stylesheet" href="/static/vendor/tailwind.css">
   <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/i18n.js"></script>
 </head>
 <body>
   <main class="login-wrap">
@@ -61,17 +62,17 @@
           body: JSON.stringify({ code: input.value }),
         });
         if (!response.ok) {
-          input.setCustomValidity("配对码不正确");
+          input.setCustomValidity(LampI18n.t("配对码不正确"));
           setInvalid(true);
-          live.textContent = "配对码不正确，请重新输入。";
+          live.textContent = LampI18n.t("配对码不正确，请重新输入。");
           input.reportValidity();
           input.focus();
           return;
         }
         location.href = "/";
       } catch (err) {
-        live.textContent = `配对失败：${err.message}`;
-        error.textContent = `配对失败：${err.message}`;
+        live.textContent = LampI18n.t("配对失败：") + err.message;
+        error.textContent = LampI18n.t("配对失败：") + err.message;
         setInvalid(true);
       } finally {
         button.disabled = false;

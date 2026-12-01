@@ -9,6 +9,7 @@ Turn your phone into a macro keypad for your PC. Run a small service on the comp
 - Runs entirely on your LAN. No cloud service, no public IP required.
 - Lays out buttons visually on the `/admin` page: drag to place, drag edges to resize, click an empty cell to create.
 - Layout changes are saved automatically and synced to the phone in real time. Tapping a slot runs the action on the PC.
+- Switch between Chinese and English from the top-right button on any page; the choice is remembered and applies to the phone, admin, pairing page, and preview frame.
 - Plain HTML / CSS / JavaScript on the front end with no build step; FastAPI on the back end.
 
 ---
@@ -219,6 +220,7 @@ macro-pad/
 │  ├─ index.html / app.js    Phone page
 │  ├─ admin.html / admin.js  Admin page
 │  ├─ login.html             Pairing page
+│  ├─ i18n.js                Language switch, dictionary, dynamic text translation
 │  ├─ shared.js              Shared rendering and grid algorithm
 │  └─ app.css                Shared styles
 ├─ data/                     Generated at runtime, gitignored — do not commit

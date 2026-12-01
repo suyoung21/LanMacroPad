@@ -397,7 +397,23 @@ dialog h1, dialog h2 { margin: 0; font-size: 1.2rem; }
   white-space: normal; pointer-events: none;
 }
 /* 靠右的卡片向左展开，避免气泡展开时再次撑出横向滚动条 */
-.help-icon[aria-label="配对说明"] .help-tip { inset-inline-start: auto; inset-inline-end: 0; }
+.help-icon.help-tip-left .help-tip { inset-inline-start: auto; inset-inline-end: 0; }
+
+/* 中英切换：固定在右上角，手机端避开状态圆点 */
+.lang-toggle {
+  position: fixed;
+  inset-block-start: calc(env(safe-area-inset-top) + var(--space-2));
+  inset-inline-end: var(--space-3);
+  z-index: 45;
+  min-inline-size: 2rem; block-size: 1.75rem;
+  padding: 0 .5rem;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: rgb(21 27 43 / 88%); color: var(--text);
+  font-size: .75rem; font-weight: 600; line-height: 1;
+  cursor: pointer; backdrop-filter: blur(10px);
+}
+.lang-toggle:hover { border-color: var(--accent); color: var(--accent); }
+body.phone-body .lang-toggle { inset-inline-end: calc(var(--space-3) + 2.25rem); }
 .help-icon:hover .help-tip, .help-icon:focus-visible .help-tip { display: block; }
 .card-head {
   display: flex; flex-wrap: wrap; align-items: center;
